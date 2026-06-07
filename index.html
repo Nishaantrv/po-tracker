@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PO Tracker — Purchase Order Tracking Portal</title>
+  <meta name="description" content="Internal Purchase Order tracking portal — track where every physical PO is at any stage of the approval chain." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- ===== APP ROOT ===== -->
+  <div id="app">
+
+    <!-- LOGIN SCREEN -->
+    <div id="screen-login" class="screen active">
+      <div class="login-container">
+        <div class="login-brand">
+          <div class="brand-icon">
+            <svg width="32" height="32" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M8 10h16M8 16h10M8 22h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <h1 class="brand-title">PO Tracker</h1>
+          <p class="brand-subtitle">Purchase Order Tracking Portal</p>
+        </div>
+        <div class="login-card">
+          <h2>Sign In</h2>
+          <p class="login-hint">Use your assigned PIN to access your dashboard</p>
+          <div class="form-group">
+            <label for="login-name">Your Name</label>
+            <input type="text" id="login-name" placeholder="Enter your name" autocomplete="off" />
+          </div>
+          <div class="form-group">
+            <label for="login-pin">PIN</label>
+            <input type="password" id="login-pin" placeholder="Enter your PIN" maxlength="6" autocomplete="off" />
+          </div>
+          <div id="login-error" class="error-msg hidden">Invalid name or PIN. Please try again.</div>
+          <button id="btn-login" class="btn btn-primary btn-full">Sign In</button>
+          <p class="login-footer-note">First time? <a href="#" id="link-setup">Admin Setup</a></p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ADMIN SETUP SCREEN (first-time) -->
+    <div id="screen-setup" class="screen">
+      <div class="setup-container">
+        <div class="setup-header">
+          <button class="btn btn-ghost btn-back" id="btn-setup-back">← Back to Login</button>
+          <h2>Admin Setup</h2>
+          <p>Configure users and approval stages for your organisation.</p>
+        </div>
+
+        <div class="setup-grid">
+          <!-- Users Panel -->
+          <div class="setup-card">
+            <div class="setup-card-header">
+              <h3>👤 Users</h3>
+              <button class="btn btn-sm btn-primary" id="btn-add-user">+ Add User</button>
+            </div>
+            <div id="users-list" class="setup-list"></div>
+            <form id="form-add-user" class="inline-form hidden">
+              <input type="text" id="new-user-name" placeholder="Full Name" />
+              <select id="new-user-role">
+                <option value="manager">Manager</option>
+                <option value="approver">Approver</option>
+              </select>
+              <input type="text" id="new-user-stage" placeholder="Stage (e.g. TSH)" class="stage-input" />
+              <input type="text" id="new-user-pin" placeholder="PIN (4–6 digits)" maxlength="6" />
+              <div class="inline-form-actions">
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-cancel-user">Cancel</button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Stages Panel -->
+          <div class="setup-card">
+            <div class="setup-card-header">
+              <h3>🔗 Approval Stages</h3>
+              <button class="btn btn-sm btn-primary" id="btn-add-stage">+ Add Stage</button>
+            </div>
+            <p class="setup-hint">Define the order of stages every PO passes through.</p>
+            <div id="stages-list" class="setup-list sortable"></div>
+            <form id="form-add-stage" class="inline-form hidden">
+              <input type="text" id="new-stage-code" placeholder="Code (e.g. TSH)" />
+              <input type="text" id="new-stage-label" placeholder="Full Label (e.g. Territory Sales Head)" />
+              <div class="inline-form-actions">
+                <button type="submit" class="btn btn-sm btn-primary">Save</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btn-cancel-stage">Cancel</button>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <button class="btn btn-primary btn-setup-done" id="btn-setup-done">Save & Go to Login</button>
+      </div>
+    </div>
+
+    <!-- MANAGER DASHBOARD -->
+    <div id="screen-manager" class="screen">
+      <nav class="topnav">
+        <div class="topnav-left">
+          <div class="brand-icon small">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M8 10h16M8 16h10M8 22h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <span class="topnav-title">PO Tracker</span>
+        </div>
+        <div class="topnav-right">
+          <span id="manager-welcome" class="welcome-text"></span>
+          <button class="btn btn-ghost btn-sm" id="btn-manager-logout">Sign Out</button>
+        </div>
+      </nav>
+
+      <div class="dashboard-container">
+        <!-- Stats Row -->
+        <div class="stats-row" id="manager-stats"></div>
+
+        <!-- Controls -->
+        <div class="dashboard-controls">
+          <div class="search-box">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            <input type="text" id="search-po" placeholder="Search by PO number or vendor…" />
+          </div>
+          <div class="filter-group">
+            <select id="filter-status">
+              <option value="">All Statuses</option>
+              <option value="active">In Progress</option>
+              <option value="completed">Completed</option>
+              <option value="stalled">Stalled</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btn-new-po">+ Register PO</button>
+          </div>
+        </div>
+
+        <!-- PO List -->
+        <div class="po-list" id="po-list"></div>
+        <div id="po-empty" class="empty-state hidden">
+          <div class="empty-icon">📋</div>
+          <h3>No POs registered yet</h3>
+          <p>Click "Register PO" to add a Purchase Order from SAP for tracking.</p>
+          <button class="btn btn-primary" id="btn-new-po-empty">+ Register First PO</button>
+        </div>
+      </div>
+
+      <!-- Register PO Modal -->
+      <div id="modal-register-po" class="modal-overlay hidden">
+        <div class="modal">
+          <div class="modal-header">
+            <h3>Register SAP Purchase Order</h3>
+            <button class="modal-close" id="btn-close-register">✕</button>
+          </div>
+          <div class="modal-body">
+            <div class="form-row">
+              <div class="form-group">
+                <label>SAP PO Number *</label>
+                <input type="text" id="rpo-number" placeholder="e.g. PO-2024-00145" />
+              </div>
+              <div class="form-group">
+                <label>Vendor / Supplier *</label>
+                <input type="text" id="rpo-vendor" placeholder="Vendor name" />
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Amount (₹)</label>
+                <input type="number" id="rpo-amount" placeholder="0.00" />
+              </div>
+              <div class="form-group">
+                <label>PO Date</label>
+                <input type="date" id="rpo-date" />
+              </div>
+            </div>
+            <div class="form-group">
+              <label>Description / Notes</label>
+              <textarea id="rpo-notes" placeholder="Brief description of the PO…" rows="2"></textarea>
+            </div>
+            <div class="form-group">
+              <label>Approval Chain (select from configured stages in order)</label>
+              <div id="rpo-stages-selector" class="stages-selector"></div>
+            </div>
+          </div>
+          <div class="modal-footer">
+            <button class="btn btn-ghost" id="btn-cancel-register">Cancel</button>
+            <button class="btn btn-primary" id="btn-save-register">Register PO</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PO Detail Modal -->
+      <div id="modal-po-detail" class="modal-overlay hidden">
+        <div class="modal modal-lg">
+          <div class="modal-header">
+            <div>
+              <h3 id="detail-po-number">PO Detail</h3>
+              <span id="detail-po-vendor" class="modal-subtitle"></span>
+            </div>
+            <button class="modal-close" id="btn-close-detail">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="detail-meta" class="detail-meta-row"></div>
+            <!-- Amazon-style tracker -->
+            <div class="tracker-section">
+              <h4>Tracking Timeline</h4>
+              <div id="po-tracker" class="po-tracker"></div>
+            </div>
+            <!-- History log -->
+            <div class="history-section">
+              <h4>Activity Log</h4>
+              <div id="po-history" class="po-history"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- APPROVER DASHBOARD -->
+    <div id="screen-approver" class="screen">
+      <nav class="topnav">
+        <div class="topnav-left">
+          <div class="brand-icon small">
+            <svg width="22" height="22" viewBox="0 0 32 32" fill="none"><rect width="32" height="32" rx="8" fill="#2563EB"/><path d="M8 10h16M8 16h10M8 22h13" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>
+          </div>
+          <span class="topnav-title">PO Tracker</span>
+        </div>
+        <div class="topnav-right">
+          <span id="approver-welcome" class="welcome-text"></span>
+          <span id="approver-stage-badge" class="stage-badge"></span>
+          <button class="btn btn-ghost btn-sm" id="btn-approver-logout">Sign Out</button>
+        </div>
+      </nav>
+
+      <div class="dashboard-container">
+        <div class="approver-header">
+          <h2 id="approver-heading">Your POs</h2>
+          <p id="approver-subheading" class="text-muted">POs currently assigned to your stage</p>
+        </div>
+
+        <div class="approver-tabs">
+          <button class="tab-btn active" data-tab="pending" id="tab-pending">Pending Confirmation</button>
+          <button class="tab-btn" data-tab="confirmed" id="tab-confirmed">Confirmed</button>
+          <button class="tab-btn" data-tab="passed" id="tab-passed">Passed On</button>
+        </div>
+
+        <div id="approver-po-list" class="po-list"></div>
+        <div id="approver-empty" class="empty-state hidden">
+          <div class="empty-icon">✅</div>
+          <h3>No POs here</h3>
+          <p>Nothing to confirm at this time.</p>
+        </div>
+      </div>
+
+      <!-- Confirm Modal -->
+      <div id="modal-confirm-po" class="modal-overlay hidden">
+        <div class="modal">
+          <div class="modal-header">
+            <h3 id="confirm-po-title">Confirm PO Status</h3>
+            <button class="modal-close" id="btn-close-confirm">✕</button>
+          </div>
+          <div class="modal-body">
+            <div id="confirm-po-info" class="confirm-po-info"></div>
+            <div class="confirm-question">
+              <p class="confirm-label">Do you currently hold this Purchase Order?</p>
+              <div class="confirm-actions-row">
+                <button class="btn btn-confirm-yes" id="btn-yes-hold">
+                  <span class="confirm-icon">✓</span>
+                  Yes, I have it
+                </button>
+                <button class="btn btn-confirm-no" id="btn-no-hold">
+                  <span class="confirm-icon">✗</span>
+                  No, I don't have it
+                </button>
+              </div>
+            </div>
+            <div class="form-group" id="confirm-remark-group">
+              <label>Remark (optional)</label>
+              <textarea id="confirm-remark" placeholder="Add a note or remark…" rows="2"></textarea>
+            </div>
+            <div id="confirm-action-btns" class="confirm-submit-row hidden">
+              <button class="btn btn-ghost" id="btn-cancel-confirm-action">Cancel</button>
+              <button class="btn btn-primary" id="btn-submit-confirm">Submit</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /#app -->
+
+  <script src="app.js"></script>
+</body>
+</html>
